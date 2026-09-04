@@ -5,6 +5,7 @@ import { checkDatabaseHealth, prisma } from './config/database.js';
 import { checkRedisHealth, redisClient } from './config/redis.js';
 import { initElasticsearchIndex, esClient } from './config/elasticsearch.js';
 import { runStartupReconciliation } from './queues/startupReconciliation.js';
+import { createEmailWorker } from './workers/emailWorker.js';
 import { logger } from './config/logger.js';
 
 async function startServer() {
@@ -31,9 +32,12 @@ async function startServer() {
   // 2. Initialize Elasticsearch index if reachable
   await initElasticsearchIndex();
 
-  // 3. Run startup reconciliation (ensures delayed jobs in DB exist in BullMQ)
+  // 3. Run startup reconciliation and start embedded worker
+  let embeddedWorker: ReturnType<typeof createEmailWorker> | null = null;
   if (dbOk && redisOk) {
     await runStartupReconciliation();
+    embeddedWorker = createEmailWorker();
+    logger.info('⚡ Embedded BullMQ Worker initialized and listening for jobs in API process');
   }
 
   // 4. Start HTTP listener
@@ -46,6 +50,9 @@ async function startServer() {
   // 5. Graceful shutdown handler
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Received shutdown signal. Gracefully closing HTTP server...');
+    if (embeddedWorker) {
+      await embeddedWorker.close().catch(() => {});
+    }
     server.close(async () => {
       logger.info('HTTP server closed. Disconnecting clients...');
       await prisma.$disconnect();
