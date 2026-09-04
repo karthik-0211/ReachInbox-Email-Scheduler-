@@ -1,6 +1,17 @@
 # ReachInbox / Outbox Distributed Email Job Scheduler
 
-A production-grade, distributed Email Scheduling and Lead Campaign Platform built with **React, Vite, Tailwind CSS, Node.js, Express, TypeScript, Prisma, PostgreSQL, BullMQ, Redis (AOF), Nodemailer (Ethereal SMTP), Elasticsearch, Google OAuth 2.0, and Slack OAuth 2.0**.
+A production-grade, distributed Email Scheduling and Lead Campaign Platform built with **React, Vite, Tailwind CSS, Node.js, Express, TypeScript, Prisma, PostgreSQL, BullMQ, Redis (AOF + TLS), Nodemailer (Ethereal SMTP), Elasticsearch, Google OAuth 2.0, and Slack OAuth 2.0**.
+
+---
+
+## 🌐 Live Cloud Deployment
+
+| Service | Live URL | Description |
+| :--- | :--- | :--- |
+| **Frontend Web App** | [https://reachinbox-frontend-cuye.onrender.com](https://reachinbox-frontend-cuye.onrender.com) | React 18 + Vite SPA on Render Global CDN |
+| **Backend REST API** | [https://reachinbox-backend-9lfl.onrender.com](https://reachinbox-backend-9lfl.onrender.com) | Express + Node.js API with embedded BullMQ worker |
+| **BullMQ Admin Queue** | [https://reachinbox-backend-9lfl.onrender.com/admin/queues](https://reachinbox-backend-9lfl.onrender.com/admin/queues) | Live Bull-Board UI (`admin` / `adminpassword`) |
+| **Backend Health Check** | [https://reachinbox-backend-9lfl.onrender.com/health](https://reachinbox-backend-9lfl.onrender.com/health) | Real-time DB & Redis health check |
 
 ---
 
