@@ -21,6 +21,9 @@ export const createEmailTransporter = async (senderCredentials?: {
         user: senderCredentials.user,
         pass: senderCredentials.pass,
       },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
     });
   }
 

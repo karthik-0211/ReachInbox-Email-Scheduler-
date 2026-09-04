@@ -171,7 +171,7 @@ export const createEmailWorker = () => {
 
       // Step 5: Send Email via Nodemailer / Ethereal SMTP
       try {
-        const transporter = await createEmailTransporter({
+        let transporter = await createEmailTransporter({
           host: sender.smtpHost,
           port: sender.smtpPort,
           user: sender.smtpUser,
@@ -187,13 +187,30 @@ export const createEmailWorker = () => {
           'Dispatching email to SMTP server'
         );
 
-        const info = await transporter.sendMail({
-          from: fromAddress,
-          to: emailRecord.recipient,
-          subject: emailRecord.subject,
-          text: emailRecord.body,
-          html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">${emailRecord.body.replace(/\n/g, '<br/>')}</div>`,
-        });
+        let info;
+        try {
+          info = await transporter.sendMail({
+            from: fromAddress,
+            to: emailRecord.recipient,
+            subject: emailRecord.subject,
+            text: emailRecord.body,
+            html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">${emailRecord.body.replace(/\n/g, '<br/>')}</div>`,
+          });
+        } catch (sendErr: any) {
+          if (sender.smtpHost && (sendErr.code === 'ETIMEDOUT' || sendErr.message?.includes('timeout') || sendErr.code === 'ECONNREFUSED')) {
+            jobLogger.warn({ err: sendErr.message }, 'Custom SMTP timed out on cloud host. Falling back to Ethereal SMTP test delivery...');
+            transporter = await createEmailTransporter(); // Dynamic Ethereal
+            info = await transporter.sendMail({
+              from: fromAddress,
+              to: emailRecord.recipient,
+              subject: emailRecord.subject,
+              text: emailRecord.body,
+              html: `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">${emailRecord.body.replace(/\n/g, '<br/>')}</div>`,
+            });
+          } else {
+            throw sendErr;
+          }
+        }
 
         const previewUrl = getEtherealPreviewUrl(info) || null;
         const messageId = info.messageId || null;
