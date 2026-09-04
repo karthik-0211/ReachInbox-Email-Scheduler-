@@ -1,0 +1,30 @@
+{
+  "name": "reachinbox-email-scheduler",
+  "version": "1.0.0",
+  "description": "Production-Grade Distributed Email Job Scheduler with BullMQ, Redis, PostgreSQL, and Elasticsearch",
+  "private": true,
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=apps/backend",
+    "dev:worker": "npm run dev:worker --workspace=apps/backend",
+    "dev:frontend": "npm run dev --workspace=apps/frontend",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspace=apps/backend",
+    "lint": "npm run lint --workspaces"
+  },
+  "keywords": [
+    "email-scheduler",
+    "bullmq",
+    "redis",
+    "postgresql",
+    "elasticsearch",
+    "nodemailer",
+    "react",
+    "tailwind"
+  ],
+  "author": "ReachInbox Assignment",
+  "license": "MIT"
+}

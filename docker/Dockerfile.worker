@@ -1,0 +1,34 @@
+# docker/Dockerfile.worker
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+COPY apps/backend/package.json ./apps/backend/
+COPY apps/frontend/package.json ./apps/frontend/
+
+RUN npm ci
+
+COPY apps/backend ./apps/backend
+
+WORKDIR /app/apps/backend
+RUN npx prisma generate
+RUN npm run build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+COPY package.json package-lock.json* ./
+COPY apps/backend/package.json ./apps/backend/
+RUN npm ci --omit=dev
+
+COPY --from=builder /app/apps/backend/dist ./apps/backend/dist
+COPY --from=builder /app/apps/backend/prisma ./apps/backend/prisma
+COPY --from=builder /app/apps/backend/node_modules/.prisma ./apps/backend/node_modules/.prisma
+COPY --from=builder /app/apps/backend/node_modules/@prisma ./apps/backend/node_modules/@prisma
+
+WORKDIR /app/apps/backend
+
+CMD ["node", "dist/workers/index.js"]

@@ -1,0 +1,142 @@
+// apps/backend/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String            @id @default(uuid())
+  googleId        String?           @unique
+  name            String
+  email           String            @unique
+  avatarUrl       String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  senders         Sender[]
+  campaigns       Campaign[]
+  emailJobs       EmailJob[]
+  slackConnection SlackConnection?
+  slackEvents     SlackNotificationEvent[]
+
+  @@map("users")
+}
+
+model Sender {
+  id           String      @id @default(uuid())
+  userId       String
+  email        String
+  displayName  String
+  smtpHost     String?
+  smtpPort     Int?
+  smtpUser     String?
+  smtpPassword String?
+  provider     String      @default("ethereal")
+  hourlyLimit  Int         @default(200)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns    Campaign[]
+  emailJobs    EmailJob[]
+
+  @@unique([userId, email])
+  @@index([userId])
+  @@map("senders")
+}
+
+model Campaign {
+  id              String      @id @default(uuid())
+  userId          String
+  senderId        String
+  name            String
+  subject         String
+  body            String
+  startTime       DateTime
+  delaySeconds    Int         @default(2)
+  hourlyLimit     Int         @default(200)
+  totalRecipients Int         @default(0)
+  status          String      @default("SCHEDULED") // DRAFT, SCHEDULED, PROCESSING, COMPLETED, CANCELLED
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sender          Sender      @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  emailJobs       EmailJob[]
+
+  @@index([userId, createdAt])
+  @@index([senderId])
+  @@map("campaigns")
+}
+
+model EmailJob {
+  id                 String    @id @default(uuid())
+  campaignId         String
+  senderId           String
+  userId             String
+  recipient          String
+  recipientName      String?
+  subject            String
+  body               String
+  scheduledAt        DateTime
+  status             String    @default("scheduled") // scheduled, processing, sent, failed
+  attempts           Int       @default(0)
+  sentAt             DateTime?
+  failedAt           DateTime?
+  errorMessage       String?
+  bullJobId          String?
+  idempotencyKey     String    @unique
+  etherealPreviewUrl String?
+  messageId          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  campaign           Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sender             Sender    @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([scheduledAt])
+  @@index([campaignId])
+  @@index([senderId])
+  @@index([recipient])
+  @@map("email_jobs")
+}
+
+model SlackConnection {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  teamId      String
+  teamName    String
+  accessToken String
+  botUserId   String?
+  channelId   String?
+  channelName String?
+  connected   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("slack_connections")
+}
+
+model SlackNotificationEvent {
+  id               String   @id @default(uuid())
+  userId           String
+  senderId         String
+  hourWindow       String   // e.g. "2026-09-04T14"
+  notificationType String   @default("RATE_LIMIT_EXCEEDED")
+  createdAt        DateTime @default(now())
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, hourWindow, notificationType])
+  @@index([userId])
+  @@map("slack_notification_events")
+}
